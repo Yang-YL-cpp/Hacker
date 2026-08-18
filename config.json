@@ -1,0 +1,29 @@
+{
+  "name":"Vali Hack Lab",
+  "version":"0.1.0",
+  "mode":"frontend-prototype",
+  "defaults":{
+    "time_limit_ms":1000,
+    "memory_limit_mb":256,
+    "stack_limit_mb":64,
+    "language":"C++17"
+  },
+  "comparison":{
+    "mode":"line-by-line",
+    "ignore_trailing_spaces":true,
+    "ignore_final_newlines":true,
+    "use_spj_when_enabled":true
+  },
+  "verdicts":{
+    "invalid":{"label":"Hack 数据错误","validator_return":-1},
+    "failed":{"label":"Hack 失败","condition":"std_output_equals_target_output"},
+    "success":{"label":"Hack 成功","condition":"output_differs_or_target_tle_mle_re"},
+    "error":{"label":"Hack 异常","condition":"std_tle_mle_re"}
+  },
+  "backend":{
+    "enabled":false,
+    "base_url":"/api",
+    "run_endpoint":"/hack/run",
+    "health_endpoint":"/health"
+  }
+}

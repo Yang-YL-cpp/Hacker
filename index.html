@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="面向 OI Hack 的验证、对拍与结果分析工作台">
+  <title>Vali Hack Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="brand">
+      <span class="brand-mark">VH</span>
+      <div>
+        <strong>VALI HACK LAB</strong>
+        <span>自动验证与对拍工作台</span>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="prototype-badge"><i></i>交互原型</span>
+      <span class="version">v0.1.0</span>
+      <button class="btn ghost" id="guideBtn" type="button">使用说明</button>
+      <button class="btn run" id="runBtn" type="button"><span class="play">▶</span><span>运行 Hack</span><kbd>Ctrl ↵</kbd></button>
+    </div>
+  </header>
+
+  <div class="flowbar" aria-label="评测流程">
+    <div><b>01</b><span>编译程序</span></div><i></i>
+    <div><b>02</b><span>Validator 检查</span></div><i></i>
+    <div><b>03</b><span>受限执行</span></div><i></i>
+    <div><b>04</b><span>比较输出</span></div>
+    <span class="save-state" id="saveState">已在本机自动保存</span>
+  </div>
+
+  <main class="workspace">
+    <section class="source-area" aria-label="程序代码">
+      <article class="panel editor-panel std-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow green">STANDARD</span><h2>标准程序 <em>STD</em></h2></div>
+          <div class="panel-tools"><span class="language">C++17</span><button class="icon-btn reset-code" data-target="stdCode" title="恢复示例" type="button">↺</button></div>
+        </div>
+        <textarea id="stdCode" class="code-input" spellcheck="false" aria-label="标准程序代码">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    long long n;
+    cin&gt;&gt;n;
+    cout&lt;&lt;n*n&lt;&lt;'\n';
+    return 0;
+}</textarea>
+        <div class="panel-foot"><span><i class="dot ok"></i>STD 必须稳定得到正确答案</span><span id="stdCount">8 行</span></div>
+      </article>
+
+      <article class="panel editor-panel target-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow violet">TARGET</span><h2>被 Hack 程序</h2></div>
+          <div class="panel-tools"><span class="language">C++17</span><button class="icon-btn reset-code" data-target="targetCode" title="恢复示例" type="button">↺</button></div>
+        </div>
+        <textarea id="targetCode" class="code-input" spellcheck="false" aria-label="被 Hack 程序代码">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    int n;
+    cin&gt;&gt;n;
+    cout&lt;&lt;n*n&lt;&lt;'\n';
+    return 0;
+}</textarea>
+        <div class="panel-foot"><span><i class="dot warn"></i>异常退出也会判定为 Hack 成功</span><span id="targetCount">8 行</span></div>
+      </article>
+
+      <article class="panel editor-panel validator-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow cyan">VALIDATOR</span><h2>数据校验器 <em>Vali</em></h2></div>
+          <div class="panel-tools"><span class="return-hint">返回 -1 = 数据错误</span><button class="icon-btn reset-code" data-target="valiCode" title="恢复示例" type="button">↺</button></div>
+        </div>
+        <textarea id="valiCode" class="code-input short" spellcheck="false" aria-label="Validator 代码">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+int main(){
+    long long n; if(!(cin&gt;&gt;n)||n&lt;1||n&gt;1e9) return -1;
+    if(n&lt;=100) return 1;
+    if(n&lt;=100000) return 2;
+    return 3;
+}</textarea>
+        <div class="panel-foot"><span><i class="dot info"></i>非负返回值用于标记所属 Subtask</span><span id="valiCount">8 行</span></div>
+      </article>
+
+      <article class="panel editor-panel spj-panel" id="spjPanel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow amber">CHECKER</span><h2>特殊比较器 <em>SPJ</em></h2></div>
+          <label class="switch-wrap"><span id="spjLabel">未启用</span><input id="spjToggle" type="checkbox"><i class="switch"></i></label>
+        </div>
+        <div class="default-compare" id="defaultCompare">
+          <div class="compare-icon">≋</div>
+          <div><strong>使用默认逐行比较</strong><p>忽略每行末尾空格，以及文件结尾处多余的换行。</p></div>
+        </div>
+        <textarea id="spjCode" class="code-input short hidden" spellcheck="false" aria-label="SPJ 代码">#include "testlib.h"
+using namespace std;
+int main(int argc,char* argv[]){
+    registerTestlibCmd(argc,argv);
+    long long a=ans.readLong(),b=ouf.readLong();
+    if(a==b) quitf(_ok,"accepted");
+    quitf(_wa,"expected %lld, found %lld",a,b);
+}</textarea>
+        <div class="panel-foot"><span><i class="dot neutral"></i><span id="spjFoot">默认比较器已就绪</span></span><span>testlib</span></div>
+      </article>
+    </section>
+
+    <aside class="control-area" aria-label="Hack 配置与结果">
+      <article class="panel input-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow pink">TEST CASE</span><h2>Hack 输入数据</h2></div>
+          <div class="panel-tools"><button class="text-btn" id="sampleBtn" type="button">填入样例</button><button class="text-btn danger" id="clearInputBtn" type="button">清空</button></div>
+        </div>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".in,.txt,text/plain">
+          <span class="upload-icon">↥</span>
+          <span><strong id="fileName">拖入 .in 文件</strong><small>或点击选择 · 文件仅在本机读取</small></span>
+        </label>
+        <textarea id="hackInput" class="data-input" spellcheck="false" aria-label="Hack 输入数据" placeholder="在这里粘贴 Hack 数据…">1000000000</textarea>
+        <div class="panel-foot"><span><i class="dot info"></i>送入 STD、目标程序与 Validator</span><span id="inputSize">10 B</span></div>
+      </article>
+
+      <article class="panel limits-panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow blue">LIMITS</span><h2>题目限制</h2></div>
+          <button class="text-btn" id="resetLimitsBtn" type="button">恢复默认</button>
+        </div>
+        <div class="limits-grid">
+          <label><span>时间限制</span><div><input id="timeLimit" type="number" min="50" step="50" value="1000"><b>ms</b></div></label>
+          <label><span>空间限制</span><div><input id="memoryLimit" type="number" min="16" step="16" value="256"><b>MB</b></div></label>
+          <label><span>栈空间</span><div><input id="stackLimit" type="number" min="8" step="8" value="64"><b>MB</b></div></label>
+          <label><span>编译标准</span><select id="cppStandard"><option>C++17</option><option>C++20</option><option>C++23</option></select></label>
+        </div>
+      </article>
+
+      <article class="panel result-panel" data-state="success" id="resultPanel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="eyebrow result-eye">VERDICT</span><h2>Hack 结果</h2></div>
+          <span class="result-time" id="resultTime">刚刚</span>
+        </div>
+        <div class="scenario-bar" aria-label="四种返回方式预览">
+          <span>结果预览</span>
+          <button type="button" data-state="invalid">数据错误</button>
+          <button type="button" data-state="failed">失败</button>
+          <button type="button" data-state="success" class="active">成功</button>
+          <button type="button" data-state="error">异常</button>
+        </div>
+        <div class="verdict-main">
+          <div class="verdict-icon" id="verdictIcon">✓</div>
+          <div><span class="verdict-code" id="verdictCode">HACKED · WA</span><h3 id="verdictTitle">Hack 成功</h3><p id="verdictDescription">目标程序与 STD 输出不同，这组数据可以 Hack 掉目标程序。</p></div>
+        </div>
+        <div class="metric-grid">
+          <div><span>Validator 返回值</span><strong id="validatorReturn">3</strong></div>
+          <div><span>STD</span><strong id="stdMetric">12 ms · 2.1 MB</strong></div>
+          <div><span>目标程序</span><strong id="targetMetric">10 ms · 2.0 MB</strong></div>
+        </div>
+        <div class="diff-box" id="diffBox">
+          <div><span>STD 输出</span><code id="stdOutput">1000000000000000000</code></div>
+          <div><span>目标输出</span><code id="targetOutput">-1486618624</code></div>
+        </div>
+        <div class="judge-log" id="judgeLog" aria-live="polite">
+          <div><time>00:00.000</time><span class="log-ok">●</span><p>等待运行；当前展示“Hack 成功”预览。</p></div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span><i class="status-light"></i>工作台已就绪</span>
+    <span>默认比较：逐行 · 忽略行末空格</span>
+    <span>本地自动保存 <b>ON</b></span>
+  </footer>
+
+  <dialog id="guideDialog">
+    <form method="dialog" class="guide-card">
+      <button class="dialog-close" aria-label="关闭" value="close">×</button>
+      <span class="eyebrow green">QUICK START</span>
+      <h2>三步完成一次 Hack 检查</h2>
+      <ol>
+        <li><b>01</b><div><strong>准备程序</strong><p>分别填写 STD、被 Hack 程序和 Validator；有特殊判定时再启用 SPJ。</p></div></li>
+        <li><b>02</b><div><strong>放入数据</strong><p>拖入 .in 文件或直接粘贴，并设置题目的时间、空间与栈限制。</p></div></li>
+        <li><b>03</b><div><strong>运行与判定</strong><p>点击“运行 Hack”或按 Ctrl+Enter。当前静态版本用于交互与四种结果预览。</p></div></li>
+      </ol>
+      <div class="prototype-note"><strong>为什么是交互原型？</strong><p>浏览器不能安全地直接运行任意 C++。正式自动评测需要连接隔离的编译与运行后端，本压缩包已预留配置接口。</p></div>
+      <button class="btn run dialog-action" value="close">明白了</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
